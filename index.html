@@ -71,6 +71,7 @@ header .btn{min-height:44px;padding:0 18px;font-size:15px}
 /* hero */
 .hero{position:relative;min-height:100vh;min-height:100svh;display:grid;align-items:end;overflow:hidden;background:#000}
 .hero .bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero img.bgv{z-index:0}
 .hero .fgv{display:none}
 .hero video::-webkit-media-controls,.hero video::-webkit-media-controls-start-playback-button,.hero video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 .hero .bgv{background:#000 center/cover no-repeat;pointer-events:none}
@@ -424,7 +425,17 @@ function startHero() {
   heroV.forEach(v => { v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.removeAttribute('controls'); });
   return Promise.all(heroV.map(v => v.play()));
 }
+/* computador: versão em alta definição do vídeo do topo */
+if (matchMedia('(min-width:900px)').matches) heroV.forEach(v => { if (/(^|\/)hero\.mp4$/.test(v.getAttribute('src'))) v.src = v.getAttribute('src').replace('hero.mp4', 'hero-hd.mp4'); });
 startHero().catch(() => {});
+/* iPhone com poupança de bateria: o Safari bloqueia vídeos automáticos, mas toca o mesmo MP4 como imagem animada, sem botão */
+setTimeout(() => heroV.forEach(v => {
+  if (!v.paused || !/AppleWebKit/.test(navigator.userAgent) || /Chrome|Android/.test(navigator.userAgent) && !/CriOS/.test(navigator.userAgent)) return;
+  const img = new Image();
+  img.className = 'bgv'; img.alt = ''; img.setAttribute('aria-hidden', 'true');
+  img.onload = () => { v.after(img); v.style.visibility = 'hidden'; };
+  img.src = v.currentSrc || v.src;
+}), 900);
 const kick = () => { startHero().then(() => ['touchstart','touchend','click','scroll','keydown'].forEach(ev => removeEventListener(ev, kick, true))).catch(() => {}); };
 ['touchstart','touchend','click','scroll','keydown'].forEach(ev => addEventListener(ev, kick, {passive: true, capture: true}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) startHero().catch(() => {}); });
