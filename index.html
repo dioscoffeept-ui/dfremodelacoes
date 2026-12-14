@@ -221,6 +221,7 @@ footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 video{background:#000 center/cover no-repeat}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.marq div{animation:none}#vDepois{transition:none}}
 footer .legal{font-size:13px;opacity:.8;margin:6px 0 0;line-height:1.5}footer .legal a{text-decoration:underline}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -333,6 +334,7 @@ footer .legal{font-size:13px;opacity:.8;margin:6px 0 0;line-height:1.5}footer .l
         <legend>Confirme o seu pedido</legend>
         <dl class="sum" id="sum"></dl>
       </fieldset>
+      <label class="hp" aria-hidden="true">Não preencher<input id="fHp" tabindex="-1" autocomplete="off"></label>
       <div class="err" id="err" aria-live="polite"></div>
       <div class="nav2"><button type="button" class="btn ghost2" id="bBack">Voltar</button><button type="button" class="btn" id="bNext">Continuar</button></div>
       <div class="done" id="done" aria-live="polite"></div>
@@ -507,7 +509,7 @@ document.querySelectorAll('.rv').forEach(el => rio.observe(el));
 setTimeout(() => document.querySelectorAll('.rv').forEach(el => el.classList.add('in')), 2500);
 
 /* pedido de orçamento por passos */
-const CONFIG = { api: '' }; // URL da função Supabase quando o site estiver no ar
+const CONFIG = { api: 'https://brisrzuvvxkkzhmhsgro.supabase.co/functions/v1/site-pedido', site: 'df' };
 const frm = $('frm'), pgs = [...frm.querySelectorAll('.pg')], stp = [...$('stp').children];
 const bN = $('bNext'), bB = $('bBack'), err = $('err');
 let pg = 0, files = [];
@@ -575,40 +577,48 @@ function preview(f) {
 }
 async function send() {
   const d = data();
-  bN.disabled = true; bN.textContent = 'A enviar…';
-  let ok = false;
-  if (CONFIG.api) {
-    try {
-      const post = b => fetch(CONFIG.api, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)}).then(r => { if (!r.ok) throw 0; return r.json(); });
-      const ini = await post({acao: 'iniciar', ref: d.ref, ficheiros: files.map(f => ({nome: f.name, tipo: f.type, tamanho: f.size}))});
-      const feitos = [];
-      for (const [k, e] of ini.envios.entries()) {
-        bN.textContent = `A enviar ficheiro ${k + 1} de ${ini.envios.length}…`;
-        const r = await fetch(e.url, {method: 'PUT', headers: {'content-type': files[e.i].type}, body: files[e.i]});
-        if (r.ok) feitos.push(e.caminho);
-        if (r.ok && e.previewUrl) { const pv = await preview(files[e.i]); if (pv) await fetch(e.previewUrl, {method: 'PUT', headers: {'content-type': 'image/jpeg'}, body: pv}).catch(() => {}); }
-      }
-      bN.textContent = 'A concluir…';
-      const fim = await post({acao: 'concluir', ...d, ref: ini.ref, anexos: feitos});
-      ok = !!fim.ok;
-    } catch (e) { ok = false; }
+  const repor = () => { bN.disabled = false; bN.textContent = 'Tentar de novo'; };
+  bN.disabled = true; bN.textContent = 'A enviar…'; err.textContent = '';
+  const post = async b => {
+    const r = await fetch(CONFIG.api, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)});
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.erro || 'O servidor não respondeu.');
+    return j;
+  };
+  try {
+    const ini = await post({acao: 'iniciar', site: CONFIG.site, hp: $('fHp').value, ficheiros: files.map(f => ({nome: f.name, tipo: f.type, tamanho: f.size}))});
+    let falhas = 0;
+    for (const [k, e] of ini.envios.entries()) {
+      bN.textContent = `A enviar ficheiro ${k + 1} de ${ini.envios.length}…`;
+      const f = files[e.i];
+      const r = await fetch(e.url, {method: 'PUT', headers: {'content-type': e.tipo || f.type || 'application/octet-stream', 'x-upsert': 'false'}, body: f}).catch(() => null);
+      if (!r || !r.ok) { falhas++; continue; }
+      if (e.previewUrl) { const pv = await preview(f); if (pv) await fetch(e.previewUrl, {method: 'PUT', headers: {'content-type': 'image/jpeg'}, body: pv}).catch(() => {}); }
+    }
+    bN.textContent = 'A concluir…';
+    const fim = await post({acao: 'concluir', ref: ini.ref, ...data(), consentimento: $('fOk').checked,
+      consentimento_texto: $('fOk').closest('label').textContent.trim()});
+    if (!fim.ok) throw new Error('O pedido não ficou gravado.');
+    frm.classList.add('sent');
+    $('done').className = 'done show';
+    const faltou = fim.anexos_pedidos > fim.anexos ? ` ${fim.anexos_pedidos - fim.anexos} ficheiro(s) não chegaram: pode enviá-los pelo <a href="https://wa.me/${PHONE}?text=${encodeURIComponent('Fotos do pedido ' + fim.ref)}" target="_blank" rel="noopener">WhatsApp</a>.` : '';
+    $('done').innerHTML = `<h3>Pedido enviado</h3><p>Recebemos o pedido <b>${esc(fim.ref)}</b>${fim.anexos ? ` com ${fim.anexos} ficheiro(s)` : ''}. Vamos analisar e entramos em contacto ${esc(d.contacto.toLowerCase())}.${faltou}</p>`;
+  } catch (e) {
+    // falhou: o que escreveu continua no formulário; WhatsApp como alternativa
+    const wa = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(waText(d));
+    err.innerHTML = `Não foi possível enviar o pedido: ${esc(e.message || 'sem ligação')}. O que escreveu continua aqui, tente de novo. Se preferir, <a href="${esc(wa)}" target="_blank" rel="noopener">envie pelo WhatsApp</a>.`;
+    repor();
   }
-  frm.classList.add('sent');
-  const wa = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(waText(d));
-  $('done').className = 'done show';
-  $('done').innerHTML = ok
-    ? `<h3>Pedido enviado</h3><p>Recebemos o pedido ${esc(d.ref)} com ${esc(d.anexos.toLowerCase())}. Vamos analisar e entramos em contacto ${esc(d.contacto.toLowerCase())}.</p>`
-    : `<h3>Pedido pronto</h3><p>Toque no botão para nos enviar o pedido ${esc(d.ref)} pelo WhatsApp.${files.length ? ' Depois junte as fotos e vídeos na mesma conversa.' : ''}</p><a class="btn wa2" href="${esc(wa)}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>`;
 }
 let dsAberto = false;
 bN.addEventListener('click', () => { const e = check(pg); if (e) { err.textContent = e; return; } if (!dsAberto) { dsAberto = true; window.dsEvento && dsEvento('formulario_aberto'); } if (pg >= 3) window.dsEvento && dsEvento('formulario_enviado'); pg < 3 ? show2(pg + 1) : send(); });
 bB.addEventListener('click', () => show2(Math.max(0, pg - 1)));
-const MAX = 10, MAXB = 200 * 1024 * 1024;
+const MAX = 10, MAXB = 50 * 1024 * 1024;
 function addFiles(list) {
   for (const f of list) {
     if (!/^(image|video)\//.test(f.type)) continue;
     if (files.length >= MAX) { err.textContent = 'Máximo de 10 ficheiros.'; break; }
-    if (f.size > MAXB) { err.textContent = `${f.name} é demasiado grande (máx. 200 MB).`; continue; }
+    if (f.size > MAXB) { err.textContent = `${f.name} tem ${(f.size / 1048576).toFixed(0)} MB. O máximo é 50 MB por ficheiro: corte o vídeo ou envie-o depois pelo WhatsApp.`; continue; }
     files.push(f);
   }
   renderThumbs();
