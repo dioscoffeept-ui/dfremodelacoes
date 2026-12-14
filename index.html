@@ -220,6 +220,7 @@ footer ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .js .rv.in{opacity:1;transform:none}
 video{background:#000 center/cover no-repeat}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.marq div{animation:none}#vDepois{transition:none}}
+footer .legal{font-size:13px;opacity:.8;margin:6px 0 0;line-height:1.5}footer .legal a{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -326,7 +327,7 @@ video{background:#000 center/cover no-repeat}
         <div class="two"><label>Nome *<input id="fNome" autocomplete="name"></label><label>Telemóvel *<input id="fTel" type="tel" inputmode="tel" autocomplete="tel"></label></div>
         <div class="two"><label>Email<input id="fMail" type="email" autocomplete="email"></label><label>Localidade *<input id="fLoc" placeholder="Ex.: Cascais"></label></div>
         <label>Melhor altura para contacto<select id="fHora"><option>Qualquer hora</option><option>Manhã</option><option>Tarde</option><option>Depois das 18h</option></select></label>
-        <label class="ok"><input type="checkbox" id="fOk"><span>Autorizo a DF Remodelações a usar estes dados, fotos e vídeos apenas para responder a este pedido.</span></label>
+        <label class="ok"><input type="checkbox" id="fOk"><span>Autorizo a DF Remodelações a usar estes dados, fotos e vídeos apenas para responder a este pedido. Saiba como os tratamos na <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>
       </fieldset>
       <fieldset class="pg">
         <legend>Confirme o seu pedido</legend>
@@ -345,6 +346,8 @@ video{background:#000 center/cover no-repeat}
     <div><h4>Contacto</h4><ul><li><a href="tel:+351939634705">Ligar</a></li><li><a href="https://wa.me/351939634705" target="_blank" rel="noopener">WhatsApp</a></li><li>Lisboa · Cascais · Grande Lisboa</li></ul></div>
     <div><h4>Serviços</h4><ul id="fsvc"></ul></div>
   </div>
+  <p class="legal">DF Remodelações · Felipe Vasconcelos de Carvalho, empresário em nome individual · NIF 292212500 · Rua António da Silva, 183 3D, 2750-101 Cascais</p>
+  <p class="legal"><a href="privacidade.html">Política de privacidade</a> · <a href="termos.html">Termos e condições</a> · <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a></p>
   <p class="copy">© <span id="yr"></span> DF Remodelações · <a href="https://diostock.pt/gestao/?site=df" rel="nofollow">Área de gestão</a></p>
 </footer>
 
@@ -393,7 +396,7 @@ $('cTxt').textContent = C.contacto.texto;
 document.querySelectorAll('a[href^="tel:"]').forEach(a => a.href = 'tel:+' + PHONE);
 document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + PHONE));
 $('svc').innerHTML = svc.map(([t,d,i]) => `<div class="card rv">${ic(i)}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
-$('reels').innerHTML = C.obras.map(o => `<div class="reel"><video class="lazy" src="${esc(o.video.src)}" poster="${esc(o.video.poster)}" muted loop playsinline preload="none"></video><div><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div></div>`).join('');
+$('reels').innerHTML = (C.obras || []).filter(o => o && o.video && String(o.video.src || '').trim()).map(o => `<div class="reel"><video class="lazy" src="${esc(o.video.src)}" poster="${esc(o.video.poster)}" muted loop playsinline preload="none"></video><div><h3>${esc(o.titulo)}</h3><p>${esc(o.texto)}</p></div></div>`).join('');
 $('proc').innerHTML = proc.map(([t,d]) => `<div class="rv"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
 $('towns').innerHTML = towns.map((t,i) => `<li class="${i < 2 ? 'big' : ''}">${esc(t)}</li>`).join('');
 $('faqs').innerHTML = faqs.map(([q,a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
