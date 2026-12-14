@@ -600,7 +600,8 @@ async function send() {
     ? `<h3>Pedido enviado</h3><p>Recebemos o pedido ${esc(d.ref)} com ${esc(d.anexos.toLowerCase())}. Vamos analisar e entramos em contacto ${esc(d.contacto.toLowerCase())}.</p>`
     : `<h3>Pedido pronto</h3><p>Toque no botão para nos enviar o pedido ${esc(d.ref)} pelo WhatsApp.${files.length ? ' Depois junte as fotos e vídeos na mesma conversa.' : ''}</p><a class="btn wa2" href="${esc(wa)}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>`;
 }
-bN.addEventListener('click', () => { const e = check(pg); if (e) { err.textContent = e; return; } pg < 3 ? show2(pg + 1) : send(); });
+let dsAberto = false;
+bN.addEventListener('click', () => { const e = check(pg); if (e) { err.textContent = e; return; } if (!dsAberto) { dsAberto = true; window.dsEvento && dsEvento('formulario_aberto'); } if (pg >= 3) window.dsEvento && dsEvento('formulario_enviado'); pg < 3 ? show2(pg + 1) : send(); });
 bB.addEventListener('click', () => show2(Math.max(0, pg - 1)));
 const MAX = 10, MAXB = 200 * 1024 * 1024;
 function addFiles(list) {
@@ -626,6 +627,15 @@ const drop = $('drop');
 drop.addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
 show2(0);
 }
+</script>
+<script>
+/* Fase 4: contagens anónimas (sem cookies, sem IP, sem identificar visitantes) — Supabase registar_evento */
+(()=>{const U='https://brisrzuvvxkkzhmhsgro.supabase.co/rest/v1/rpc/registar_evento',K='sb_publishable_Xq7qC8tz_NJcP6-SGViiLA_yNhVHaSs';
+const ev=e=>{try{fetch(U,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:K},body:JSON.stringify({p_site:'df',p_pagina:location.pathname,p_evento:e})}).catch(()=>{})}catch(_){}};
+window.dsEvento=ev;ev('visita');
+document.addEventListener('click',x=>{const a=x.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+ if(/criar-conta/.test(h))ev('cta_comecar');else if(/^mailto:/i.test(h))ev(/plano/i.test(h)?'cta_plano':'email');else if(/wa\.me|whatsapp/i.test(h))ev('whatsapp');else if(/^tel:/i.test(h))ev('telefone');else if(/google\.[a-z.]+\/maps|maps\.app|maps\.google/i.test(h))ev('mapa')},true);
+})();
 </script>
 </body>
 </html>
