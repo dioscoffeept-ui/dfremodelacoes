@@ -600,6 +600,7 @@ async function send() {
       consentimento_texto: $('fOk').closest('label').textContent.trim()});
     if (!fim.ok) throw new Error('O pedido não ficou gravado.');
     frm.classList.add('sent');
+    window.dsEvento && dsEvento('formulario_enviado');
     $('done').className = 'done show';
     const faltou = fim.anexos_pedidos > fim.anexos ? ` ${fim.anexos_pedidos - fim.anexos} ficheiro(s) não chegaram: pode enviá-los pelo <a href="https://wa.me/${PHONE}?text=${encodeURIComponent('Fotos do pedido ' + fim.ref)}" target="_blank" rel="noopener">WhatsApp</a>.` : '';
     $('done').innerHTML = `<h3>Pedido enviado</h3><p>Recebemos o pedido <b>${esc(fim.ref)}</b>${fim.anexos ? ` com ${fim.anexos} ficheiro(s)` : ''}. Vamos analisar e entramos em contacto ${esc(d.contacto.toLowerCase())}.${faltou}</p>`;
@@ -611,7 +612,7 @@ async function send() {
   }
 }
 let dsAberto = false;
-bN.addEventListener('click', () => { const e = check(pg); if (e) { err.textContent = e; return; } if (!dsAberto) { dsAberto = true; window.dsEvento && dsEvento('formulario_aberto'); } if (pg >= 3) window.dsEvento && dsEvento('formulario_enviado'); pg < 3 ? show2(pg + 1) : send(); });
+bN.addEventListener('click', () => { const e = check(pg); if (e) { err.textContent = e; return; } if (!dsAberto) { dsAberto = true; window.dsEvento && dsEvento('formulario_aberto'); } pg < 3 ? show2(pg + 1) : send(); });
 bB.addEventListener('click', () => show2(Math.max(0, pg - 1)));
 const MAX = 10, MAXB = 50 * 1024 * 1024;
 function addFiles(list) {
